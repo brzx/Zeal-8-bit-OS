@@ -1,8 +1,30 @@
 cmake_minimum_required(VERSION 3.16)
 
-set(CMAKE_TOOLCHAIN_FILE ${CMAKE_SOURCE_DIR}/cmake/z88dk_toolchain.cmake)
+# 1. 自动设置 ZOS_PATH（如果命令行和环境变量均未传入，则自动指向当前仓库根目录）
+if(NOT DEFINED ZOS_PATH OR "${ZOS_PATH}" STREQUAL "")
+    if(DEFINED ENV{ZOS_PATH} AND NOT "$ENV{ZOS_PATH}" STREQUAL "")
+        set(ZOS_PATH "$ENV{ZOS_PATH}" CACHE PATH "Path to Zeal 8-bit OS")
+    else()
+        set(ZOS_PATH "${CMAKE_CURRENT_SOURCE_DIR}" CACHE PATH "Path to Zeal 8-bit OS")
+    endif()
+endif()
+
+# 2. 必须在 project() 之前将 cmake/Modules 加入 CMAKE_MODULE_PATH，
+#    确保 CMake 在初始化 ASM 语言时能立即定位 Compiler/Z88DK-ASM.cmake
+list(PREPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules")
+
+# 3. 若用户未手动指定 -DCMAKE_TOOLCHAIN_FILE，默认加载 z88dk_toolchain.cmake
+if(NOT DEFINED CMAKE_TOOLCHAIN_FILE OR "${CMAKE_TOOLCHAIN_FILE}" STREQUAL "")
+    set(CMAKE_TOOLCHAIN_FILE "${CMAKE_CURRENT_SOURCE_DIR}/cmake/z88dk_toolchain.cmake"
+        CACHE FILEPATH "Toolchain file for Zeal 8-bit OS")
+endif()
 
 project(Zeal8bitOS ASM)
+
+# ==============================================================================
+# 以下保留原仓库 CMakeLists.txt 中 project() 之后的原有逻辑（如 include(cmake/zos_config.cmake)、
+# target_sources(os ...)、add_subdirectory(romdisk) 等）
+# ==============================================================================
 
 # Load extra files
 include(cmake/zos_config.cmake)
